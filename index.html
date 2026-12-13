@@ -58,6 +58,15 @@ h1{font-size:28px;margin:6px 0 2px;font-weight:800}
 .pop{animation:pop .25s}
 @keyframes pop{from{transform:scale(.96);opacity:.5}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.pop{animation:none}.bar i{transition:none}}
+.add textarea{flex:1;min-width:0;font:inherit;font-size:17px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);outline:none;resize:none;line-height:1.4}
+.add textarea:focus{border-color:var(--accent)}
+.row{cursor:pointer}.row.done{opacity:.5}.row.edit{cursor:default;opacity:1}
+.cat{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:var(--mute);margin:18px 2px 8px}
+.cat small{font-weight:600;background:var(--line);border-radius:10px;padding:1px 8px}
+.ef{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.ef select{font:inherit;font-size:15px;padding:6px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
+.ic.ok{color:var(--accent);font-weight:800}
+.hint2{color:var(--mute);font-size:13px;margin:-6px 2px 12px}
 </style>
 </head>
 <body>
@@ -69,86 +78,88 @@ h1{font-size:28px;margin:6px 0 2px;font-weight:800}
     <button id="tl" class="on">הרשימה</button>
     <button id="ts">⭐ קבועים</button>
   </div>
-  <div class="add">
-    <input id="inp" placeholder="מה צריך לקנות?" enterkeyhint="done" autocomplete="off">
-    <button id="addb">הוסף</button>
-  </div>
+  <div class="add"><textarea id="inp" rows="2" enterkeyhint="enter"></textarea><button id="addb">הוסף</button></div>
+<p class="hint2">אפשר להקליד כמה פריטים: כל אחד בשורה חדשה או עם פסיק ביניהם</p>
   <button class="lnk" id="impt">📋 הדבקת רשימה מוכנה</button>
   <div id="imp"><textarea id="impx" placeholder="פריט בכל שורה"></textarea><p>שורה עם ~קו~ סביבה תסומן כנלקחה.</p><button class="btn main" id="impb" style="width:100%">הוסף לרשימה</button></div>
   <div id="view"></div>
 </div>
 <script>
-var KEY="shopping-v1", tab="list", editing=null;
-function tx(x){return editing===x.id?'<input class="edt" id="ed" data-i="'+x.id+'" value="'+esc(x.t)+'" enterkeyhint="done">':'<span class="t" data-a="edit" data-i="'+x.id+'">'+esc(x.t)+'</span>'}
-function commit(cancel){if(editing===null)return;var i=editing,el=document.getElementById("ed");editing=null;var v=el?norm(el.value):"";if(!cancel&&v){S.list.concat(S.staples).forEach(function(x){if(x.id===i)x.t=v});save()}render()}
-var S={list:[],staples:[]};
-function parse(txt){var out=[];txt.split(/\n/).forEach(function(l){l=l.trim();if(!l)return;var dn=false;if(l.length>2&&l.charAt(0)==="~"&&l.charAt(l.length-1)==="~"){dn=true;l=l.slice(1,-1)}l=norm(l.replace(/^[-•*]\s*/,""));if(l&&!out.some(function(x){return x.t===l}))out.push({id:id(),t:l,done:dn})});return out}
-var SEED="";
-try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.list&&p.staples)S=p}else{S.list=parse(SEED)}}catch(e){S.list=parse(SEED)}
+var KEY="shopping-v1",tab="list",editing=null,S={list:[],staples:[]};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.list&&p.staples)S=p}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-var EM=[["חלב","🥛"],["גבינ","🧀"],["לחם","🍞"],["ביצ","🥚"],["עגבני","🍅"],["מלפפון","🥒"],["בננ","🍌"],["תפוח","🍎"],["בשר","🥩"],["עוף","🍗"],["דג","🐟"],["אורז","🍚"],["פסטה","🍝"],["קפה","☕"],["תה","🍵"],["מים","💧"],["שוקולד","🍫"],["יוגורט","🥣"],["חמאה","🧈"],["שמן","🫒"],["גבינה","🧀"],["נייר","🧻"],["סבון","🧼"],["שמפו","🧴"],["יין","🍷"],["בירה","🍺"],["גלידה","🍦"],["תפוד","🥔"],["גזר","🥕"],["בצל","🧅"],["שום","🧄"],["לימון","🍋"],["פיצה","🍕"],["אבוקדו","🥑"],["ירק","🥬"],["פרי","🍇"]];
-function emo(t){for(var i=0;i<EM.length;i++)if(t.indexOf(EM[i][0])>-1)return EM[i][1];return "🛍️"}
 function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function norm(s){return s.trim().replace(/\s+/g," ")}
+function esc(s){return s.replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var CATS=[
+["ירקות ופירות","🥬","עגבני|🍅,מלפפון|🥒,גזר|🥕,בצל|🧅,שום|🧄,תפוח אדמה|🥔,תפוד|🥔,חסה|🥬,כרוב|🥬,פלפל|🫑,חציל|🍆,קישוא|🥒,דלעת|🎃,בטטה|🍠,אבוקדו|🥑,לימון|🍋,תפוז|🍊,קלמנטינ|🍊,אשכולית|🍊,תפוח|🍎,בננ|🍌,ענב|🍇,אבטיח|🍉,מלון|🍈,תות|🍓,אפרסק|🍑,אגס|🍐,דובדבן|🍒,אננס|🍍,מנגו|🥭,קיווי|🥝,רימון|🍎,ברוקולי|🥦,כרובית|🥦,תירס|🌽,פטריות|🍄,פטרוזיליה|🌿,כוסברה|🌿,נענע|🌿,שמיר|🌿,בזיליקום|🌿,עשבי|🌿,ירקות|🥬,פירות|🍎,סלט|🥗,תמר|🌴"],
+["חלב וביצים","🥛","חלב|🥛,גבינ|🧀,יוגורט|🥣,שמנת|🥛,קוטג|🥛,חמאה|🧈,ביצ|🥚,לבנה|🧀,לבן|🥛,מעדן|🍮,פודינג|🍮,מרגרינה|🧈,שוקו|🥛,קפיר|🥛,מוצרלה|🧀,פרמזן|🧀,בולגרית|🧀,צהובה|🧀"],
+["בשר ודגים","🥩","בשר|🥩,עוף|🍗,עופות|🍗,חזה|🍗,שניצל|🍗,כנפיים|🍗,שוקיים|🍗,הודו|🦃,סטייק|🥩,אנטריקוט|🥩,בקר|🥩,טחון|🥩,קציצ|🥩,כבד|🥩,נקניק|🌭,סנקניק|🌭,פסטרמה|🥓,בייקון|🥓,המבורגר|🍔,דג|🐟,דגים|🐟,סלמון|🐟,טונה|🐟,סרדין|🐟,שרימפס|🦐"],
+["לחם ומאפים","🍞","לחם|🍞,פיתה|🫓,פיתות|🫓,לחמני|🥖,חלה|🍞,חלות|🍞,בגט|🥖,טוסט|🍞,עוגה|🍰,עוגת|🍰,קרואסון|🥐,בורקס|🥐,טורטי|🫓,לאפה|🫓,מאפה|🥐,בייגל|🥯"],
+["מזווה ושימורים","🥫","אורז|🍚,פסטה|🍝,ספגטי|🍝,פתיתים|🍚,קוסקוס|🍚,קמח|🌾,סוכר|🍚,מלח|🧂,פלפל שחור|🧂,תבלין|🌶️,פפריקה|🌶️,קינמון|🌶️,כמון|🌶️,שמן|🫒,זית|🫒,חומץ|🍶,קטשופ|🍅,מיונז|🥫,חרדל|🥫,טחינה|🥫,ריבה|🍓,ריבת|🍓,דבש|🍯,נוטלה|🍫,גרנולה|🥣,קורנפלקס|🥣,דגנ|🥣,שיבולת שועל|🥣,שקדי מרק|🍜,מרק|🍜,אבקת|🥫,שימור|🥫,קטניות|🫘,עדשים|🫘,חומוס|🫘,שעועית|🫘,וניל|🍦,קקאו|🍫,רוטב|🥫,רסק|🍅,זיתים|🫒,חמוצ|🥒,אגוז|🥜,בוטנ|🥜,שקדים|🥜,פיצוח|🥜,צימוקים|🍇,פירות יבשים|🍇,פירורי|🍞,שמרים|🥫,סילאן|🍯,סירופ|🍯"],
+["משקאות","☕","מים|💧,סודה|💧,מיץ|🧃,קולה|🥤,פפסי|🥤,ספרייט|🥤,משקה|🥤,שתיה|🥤,שתייה|🥤,מוגז|🥤,קפה|☕,תה|🍵,יין|🍷,בירה|🍺,וודקה|🥃,וויסקי|🥃,ערק|🥃,שמפניה|🍾"],
+["חטיפים וממתקים","🍫","שוקולד|🍫,ופל|🍫,עוגיות|🍪,עוגיית|🍪,חטיף|🍫,במבה|🥜,ביסלי|🍿,תפוצ|🍟,דוריטוס|🍟,פופקורן|🍿,סוכריות|🍬,מסטיק|🍬,ממתק|🍬,גומי|🍬,סוכריה|🍬,מרשמלו|🍬,קרקר|🍘,פצפוצי|🍫"],
+["קפואים","🧊","קפוא|🧊,גלידה|🍦,פיצה|🍕,נאגטס|🍗,שלגון|🍦,בצק עלים|🥐"],
+["ניקיון הבית","🧼","סבון כלים|🧼,נוזל כלים|🧼,כלים|🧼,אקונומיקה|🧴,כביסה|🧺,אבקת כביסה|🧺,מרכך כביסה|🧺,מרכך|🧺,ספוג|🧽,מטליות|🧽,מטלית|🧽,שקיות אשפה|🗑️,אשפה|🗑️,מנקה|🧴,מסיר|🧴,מגבונים|🧻,נייר טואלט|🧻,נייר מגבת|🧻,נייר סופג|🧻,נייר|🧻,מפיות|🧻,חומר ניקוי|🧴,מטהר|🧴,ניקוי|🧼,מגב|🧹,מטאטא|🧹,כפפות|🧤"],
+["טיפוח ובריאות","🧴","שמפו|🧴,מרכך שיער|🧴,סבון|🧼,משחת שיניים|🪥,משחה|🪥,מברשת שיניים|🪥,דאודורנט|🧴,דיאודורנט|🧴,קרם|🧴,תחבושות|🩹,טמפון|🩹,חיתולים|👶,גילוח|🪒,שפתון|💄,קוטנס|🧴,צמר גפן|🧴,פלסטר|🩹,ויטמין|💊,תרופ|💊,אקמול|💊,נורופן|💊,בושם|🧴"],
+["חד פעמי ובית","🥤","כוסות|🥤,צלחות|🍽️,צלחת|🍽️,סכו|🍴,מזלג|🍴,קשיות|🥤,חד פעמי|🥤,נייר אפיה|🧁,נייר כסף|🥡,אלומיניום|🥡,שקיות|🛍️,שקית|🛍️,סוללות|🔋,נרות|🕯️,מצית|🔥,נורה|💡,סיר|🍳,מחבת|🍳,קופסא|🥡,קופסאות|🥡,מגש|🍽️"],
+["חיות מחמד","🐾","חתול|🐱,כלב|🐶,לחתולים|🐱,לכלבים|🐶,חיות|🐾"],
+["אחר","🛍️",""]];
+var KW=[];CATS.forEach(function(c,ci){c[2].split(",").forEach(function(w){w=w.trim();if(!w)return;var q=w.split("|");KW.push({k:q[0],e:q[1]||c[1],c:ci})})});
+function info(x){var t=x.t,b=null,bp=1e9;KW.forEach(function(w){var i=t.indexOf(w.k);if(i<0)return;if(i<bp||(i===bp&&w.k.length>b.k.length)){b=w;bp=i}});var a=b?b.c:CATS.length-1;var c=(typeof x.c==="number"&&x.c>=0&&x.c<CATS.length)?x.c:a;return{c:c,e:b?b.e:CATS[c][1]}}
+function parse(txt){var out=[];txt.split(/[\n,،;]+/).forEach(function(l){l=l.trim();if(!l)return;var dn=false;if(l.length>2&&l.charAt(0)==="~"&&l.charAt(l.length-1)==="~"){dn=true;l=l.slice(1,-1)}l=norm(l.replace(/^[-•*]\s*/,""));if(l&&!out.some(function(x){return x.t===l}))out.push({id:id(),t:l,done:dn})});return out}
 function onList(t){return S.list.some(function(x){return x.t===t})}
 function inSt(t){return S.staples.some(function(x){return x.t===t})}
-function add(){
-  var inp=document.getElementById("inp"),t=norm(inp.value);if(!t)return;
-  if(tab==="list"){if(!onList(t))S.list.unshift({id:id(),t:t,done:false})}
-  else{if(!inSt(t))S.staples.push({id:id(),t:t})}
-  inp.value="";save();render();inp.focus();
-}
-function esc(s){return s.replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function find(a,i){return a.filter(function(x){return x.id===i})[0]}
+function add(){var inp=document.getElementById("inp"),a=parse(inp.value);if(!a.length)return;
+ if(tab==="list"){a.reverse().forEach(function(n){if(!onList(n.t))S.list.unshift(n)})}
+ else a.forEach(function(n){if(!inSt(n.t))S.staples.push({id:n.id,t:n.t})});
+ inp.value="";save();render();inp.focus()}
+function groups(arr){var g={};arr.forEach(function(x){var n=info(x);(g[n.c]=g[n.c]||[]).push({x:x,e:n.e,c:n.c})});
+ return Object.keys(g).map(Number).sort(function(a,b){return a-b}).map(function(c){var a=g[c];a.sort(function(p,q){return (p.x.done?1:0)-(q.x.done?1:0)});return{c:c,a:a}})}
+function rowH(o,k){var x=o.x,i=x.id;
+ if(editing===i){var opts=CATS.map(function(c,j){return'<option value="'+j+'"'+(j===o.c?" selected":"")+'>'+c[1]+" "+c[0]+'</option>'}).join("");
+  return'<div class="row edit"><span class="em">'+o.e+'</span><div class="ef"><input class="edt" id="ed" value="'+esc(x.t)+'" enterkeyhint="done"><select id="edc">'+opts+'</select></div><button class="ic ok" data-a="save" aria-label="שמור">✓</button><button class="ic" data-a="cancel" aria-label="ביטול">✕</button></div>'}
+ var ed='<button class="ic" data-a="edit" data-i="'+i+'" aria-label="ערוך">✎</button>';
+ if(k==="l"){var st=inSt(x.t);return'<div class="row'+(x.done?" done":"")+'" data-a="tog" data-i="'+i+'"><span class="chk">'+(x.done?"✓":"")+'</span><span class="em">'+o.e+'</span><span class="t">'+esc(x.t)+'</span><button class="ic star'+(st?" on":"")+'" data-a="star" data-i="'+i+'" aria-label="קבוע">'+(st?"★":"☆")+'</button>'+ed+'<button class="ic" data-a="del" data-i="'+i+'" aria-label="מחק">✕</button></div>'}
+ var has=onList(x.t);return'<div class="row"><span class="em">'+o.e+'</span><span class="t">'+esc(x.t)+'</span><button class="pill" data-a="use" data-i="'+i+'"'+(has?" disabled":"")+'>'+(has?"ברשימה":"＋ הוסף")+'</button>'+ed+'<button class="ic" data-a="dels" data-i="'+i+'" aria-label="מחק">✕</button></div>'}
 function render(){
-  var tot=S.list.length,dn=S.list.filter(function(x){return x.done}).length;
-  document.getElementById("bar").style.width=(tot?dn/tot*100:0)+"%";
-  document.getElementById("sub").textContent=tot?(dn+" מתוך "+tot+" נלקחו"):"הרשימה ריקה";
-  document.getElementById("tl").className=tab==="list"?"on":"";
-  document.getElementById("ts").className=tab==="st"?"on":"";
-  document.getElementById("inp").placeholder=tab==="list"?"מה צריך לקנות?":"הוסיפי פריט קבוע (למשל: חלב)";
-  var h="";
-  if(tab==="list"){
-    var items=S.list.filter(function(x){return !x.done}).concat(S.list.filter(function(x){return x.done}));
-    if(!items.length)h='<div class="empty"><b>🧺</b>אין עדיין כלום ברשימה.<br>הקלידי פריט למעלה,<br>או הוסיפי מהקבועים ⭐</div>';
-    items.forEach(function(x){
-      h+='<div class="row '+(x.done?"done":"")+'"><button class="chk" data-a="tog" data-i="'+x.id+'">'+(x.done?"✓":"")+'</button><span class="em">'+emo(x.t)+'</span>'+tx(x)+'<button class="ic star '+(inSt(x.t)?"on":"")+'" data-a="star" data-i="'+x.id+'" aria-label="שמור כקבוע">'+(inSt(x.t)?"★":"☆")+'</button><button class="ic" data-a="edit" data-i="'+x.id+'" aria-label="ערוך">✎</button><button class="ic" data-a="del" data-i="'+x.id+'" aria-label="מחק">✕</button></div>';
-    });
-    if(dn)h+='<div class="actions"><button class="btn" data-a="clear">נקי את מה שנלקח ('+dn+')</button></div>';
-  }else{
-    var miss=S.staples.filter(function(x){return !onList(x.t)}).length;
-    h+='<p class="hint">הפריטים שאת קונה תמיד. לחיצה על ＋ מוסיפה לרשימה.</p>';
-    if(S.staples.length)h+='<div class="actions" style="margin-top:0"><button class="btn main" data-a="all" '+(miss?"":"disabled")+'>הוסף את כל הקבועים לרשימה'+(miss?" ("+miss+")":"")+'</button></div>';
-    if(!S.staples.length)h+='<div class="empty"><b>⭐</b>אין עדיין פריטים קבועים.<br>הקלידי אחד למעלה,<br>או לחצי ☆ ליד פריט ברשימה.</div>';
-    S.staples.forEach(function(x){
-      var has=onList(x.t);
-      h+='<div class="row"><span class="em">'+emo(x.t)+'</span>'+tx(x)+'<button class="pill" data-a="use" data-i="'+x.id+'" '+(has?"disabled":"")+'>'+(has?"ברשימה":"＋ הוסף")+'</button><button class="ic" data-a="edit" data-i="'+x.id+'" aria-label="ערוך">✎</button><button class="ic" data-a="dels" data-i="'+x.id+'" aria-label="מחק">✕</button></div>';
-    });
-  }
-  document.getElementById("view").innerHTML=h;
-  var ei=document.getElementById("ed");if(ei){ei.focus();ei.setSelectionRange(ei.value.length,ei.value.length)}
-}
-document.getElementById("view").addEventListener("click",function(e){
-  var b=e.target.closest("[data-a]");if(!b)return;
-  var a=b.dataset.a,i=b.dataset.i;
-  var it=S.list.filter(function(x){return x.id===i})[0];
-  if(a==="tog"&&it)it.done=!it.done;
-  else if(a==="del")S.list=S.list.filter(function(x){return x.id!==i});
-  else if(a==="star"&&it){if(inSt(it.t))S.staples=S.staples.filter(function(x){return x.t!==it.t});else S.staples.push({id:id(),t:it.t})}
-  else if(a==="clear")S.list=S.list.filter(function(x){return !x.done});
-  else if(a==="edit"){editing=i;render();return}
-  else if(a==="dels")S.staples=S.staples.filter(function(x){return x.id!==i});
-  else if(a==="use"){var s=S.staples.filter(function(x){return x.id===i})[0];if(s&&!onList(s.t))S.list.unshift({id:id(),t:s.t,done:false})}
-  else if(a==="all"){S.staples.forEach(function(s){if(!onList(s.t))S.list.push({id:id(),t:s.t,done:false})});tab="list"}
-  save();render();
-});
-document.getElementById("view").addEventListener("keydown",function(e){if(e.target.id!=="ed")return;if(e.key==="Enter"){e.preventDefault();commit(false)}else if(e.key==="Escape")commit(true)});
-document.getElementById("view").addEventListener("focusout",function(e){if(e.target.id==="ed")commit(false)});
+ var tot=S.list.length,dn=S.list.filter(function(x){return x.done}).length;
+ document.getElementById("bar").style.width=(tot?dn/tot*100:0)+"%";
+ document.getElementById("sub").textContent=tot?(dn+" מתוך "+tot+" סומנו"):"הרשימה ריקה";
+ document.getElementById("tl").className=tab==="list"?"on":"";
+ document.getElementById("ts").className=tab==="st"?"on":"";
+ document.getElementById("inp").placeholder=tab==="list"?"מה צריך לקנות? (אפשר כמה פריטים)":"פריטים קבועים (אפשר כמה)";
+ var h="",k=tab==="list"?"l":"s",arr=tab==="list"?S.list:S.staples;
+ if(tab==="list"){if(dn)h+='<div class="actions" style="margin-top:0"><button class="btn main" data-a="clear">🗑️ מחק מסומנים ('+dn+')</button></div>'}
+ else{var miss=S.staples.filter(function(x){return !onList(x.t)}).length;h+='<p class="hint">הפריטים שאת קונה תמיד. ＋ מוסיף לרשימה.</p>';if(miss)h+='<div class="actions" style="margin-top:0"><button class="btn main" data-a="all">הוסף את כל הקבועים לרשימה ('+miss+')</button></div>'}
+ if(!arr.length)h+=tab==="list"?'<div class="empty"><b>🧺</b>אין עדיין כלום ברשימה.<br>הקלידי פריט או כמה פריטים,<br>או הוסיפי מהקבועים ⭐</div>':'<div class="empty"><b>⭐</b>אין עדיין פריטים קבועים.<br>הקלידי אחד למעלה,<br>או לחצי ☆ ליד פריט ברשימה.</div>';
+ groups(arr).forEach(function(g){h+='<div class="cat"><span>'+CATS[g.c][1]+'</span>'+CATS[g.c][0]+' <small>'+g.a.length+'</small></div>';g.a.forEach(function(o){h+=rowH(o,k)})});
+ document.getElementById("view").innerHTML=h;
+ var ei=document.getElementById("ed");if(ei){ei.focus();ei.setSelectionRange(ei.value.length,ei.value.length)}}
+function commit(){var i=editing;editing=null;var el=document.getElementById("ed"),sc=document.getElementById("edc");
+ if(el){var v=norm(el.value);if(v){var x=find(S.list,i)||find(S.staples,i);if(x){x.t=v;delete x.c;var a=info(x).c,b=+sc.value;if(a!==b)x.c=b}}}
+ save();render()}
+var V=document.getElementById("view");
+V.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(!b||b.disabled)return;var a=b.dataset.a,i=b.dataset.i,it=find(S.list,i);
+ if(a==="tog"&&it)it.done=!it.done;
+ else if(a==="del")S.list=S.list.filter(function(x){return x.id!==i});
+ else if(a==="star"&&it){if(inSt(it.t))S.staples=S.staples.filter(function(x){return x.t!==it.t});else S.staples.push({id:id(),t:it.t,c:it.c})}
+ else if(a==="clear")S.list=S.list.filter(function(x){return !x.done});
+ else if(a==="edit"){editing=i;render();return}
+ else if(a==="save"){commit();return}
+ else if(a==="cancel"){editing=null;render();return}
+ else if(a==="dels")S.staples=S.staples.filter(function(x){return x.id!==i});
+ else if(a==="use"){var s=find(S.staples,i);if(s&&!onList(s.t))S.list.unshift({id:id(),t:s.t,done:false,c:s.c})}
+ else if(a==="all"){S.staples.forEach(function(s){if(!onList(s.t))S.list.push({id:id(),t:s.t,done:false,c:s.c})});tab="list"}
+ save();render()});
+V.addEventListener("keydown",function(e){if(e.target.id!=="ed")return;if(e.key==="Enter"){e.preventDefault();commit()}else if(e.key==="Escape"){editing=null;render()}});
 document.getElementById("addb").onclick=add;
+document.getElementById("inp").addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();add()}});
 document.getElementById("impt").onclick=function(){var p=document.getElementById("imp");p.style.display=p.style.display==="block"?"none":"block"};
 document.getElementById("impb").onclick=function(){var x=document.getElementById("impx");parse(x.value).forEach(function(n){var e=S.list.filter(function(y){return y.t===n.t})[0];if(e){if(n.done)e.done=true}else S.list.push(n)});x.value="";document.getElementById("imp").style.display="none";tab="list";save();render()};
-document.getElementById("inp").addEventListener("keydown",function(e){if(e.key==="Enter")add()});
-document.getElementById("tl").onclick=function(){tab="list";render()};
-document.getElementById("ts").onclick=function(){tab="st";render()};
+document.getElementById("tl").onclick=function(){editing=null;tab="list";render()};
+document.getElementById("ts").onclick=function(){editing=null;tab="st";render()};
 render();
 if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js")}catch(e){}}
 </script>
